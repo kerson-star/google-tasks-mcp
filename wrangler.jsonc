@@ -1,0 +1,33 @@
+// Cloudflare Workers deployment (free plan). Setup: DEPLOY.cloudflare.md.
+{
+  "name": "google-tasks-mcp",
+  "main": "cloudflare/worker.ts",
+  "compatibility_date": "2026-10-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  "upload_source_maps": true,
+  "observability": { "enabled": true },
+
+  // No database_id: Wrangler creates the D1 database on the first deploy and
+  // keeps it linked afterwards.
+  "d1_databases": [{ "binding": "DB", "database_name": "google-tasks-mcp" }],
+
+  // Daily clean-up of expired rows (reads enforce expiry regardless).
+  "triggers": { "crons": ["17 3 * * *"] },
+
+  // Variables set in the dashboard (e.g. GOOGLE_CLIENT_ID) survive deploys.
+  "keep_vars": true,
+  "vars": {
+    // Only Claude may register as an OAuth client of this server.
+    "ALLOWED_REDIRECT_URIS": "https://claude.ai/api/mcp/auth_callback,https://claude.com/api/mcp/auth_callback",
+    "ALLOWED_ORIGINS": "https://claude.ai",
+    // The HTML pages are read from disk, which Workers do not have: serve JSON.
+    "PUBLIC_PAGES": "false",
+    "ANALYTICS": "false",
+    "LOG_LEVEL": "info"
+  }
+  // Secrets (dashboard → Settings → Variables and Secrets, type "Secret"):
+  //   GOOGLE_CLIENT_SECRET, ENCRYPTION_SECRET (32+ random characters).
+  // Variable: GOOGLE_CLIENT_ID. ISSUER_URL and GOOGLE_REDIRECT_URI default to
+  // this Worker's own URL (and URL + /callback).
+}
